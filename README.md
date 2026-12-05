@@ -16,3 +16,17 @@ c, err := gdpspec.Load(dir)  // errors.Is(err, gdpspec.ErrNoCfg) for a plain fol
 c.Version(); c.InstallName() // "namespace" from path="addons/namespace" (dir= wins over path=)
 c.Require()                  // require=, or the older deps= when require is unset
 ```
+
+## Conformance
+
+The spec itself (`SPEC.md`) and its shared test cases live in godot-gdpackage-spec under
+`_export_ignore/spec/`. That repo is checked out here as the `testdata/gdpackage-spec` submodule, pinned to the
+spec tag this module passes, and `fixtures_test.go` runs its fixtures. The submodule is test-only: Go
+module downloads leave submodules out, so the constants above stay written in Go and the fixtures
+keep them honest.
+
+```sh
+git submodule update --init       # then: go test ./...
+GDPACKAGE_SPEC_DIR=/path/to/godot-gdpackage-spec go test ./...   # an unpushed checkout
+```
+Without either, the fixture tests skip.
