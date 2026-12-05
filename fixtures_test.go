@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -124,6 +125,83 @@ func TestSpecFixturesRequire(t *testing.T) {
 				if have := got[key]; !reflect.DeepEqual(have, want) {
 					t.Errorf("%s = %#v, want %#v", key, have, want)
 				}
+			}
+		})
+	}
+}
+
+func TestSpecFixturesLayout(t *testing.T) {
+	for _, tc := range loadCases[struct {
+		Files         map[string]string `json:"files"`
+		Mode          string            `json:"mode"`
+		RepoID        string            `json:"repo_id"`
+		Name          string            `json:"name"`
+		Pinned        string            `json:"pinned"`
+		RootDefault   string            `json:"root_default"`
+		SourceArchive bool              `json:"source_archive"`
+	}](t, "layout.json") {
+		t.Run(tc.Name, func(t *testing.T) {
+			dir := t.TempDir()
+			for name, body := range tc.Input.Files {
+				if strings.HasSuffix(name, "/") {
+					os.MkdirAll(filepath.Join(dir, name), 0o755)
+					continue
+				}
+				os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755)
+				write(t, dir, name, body)
+			}
+			got, err := PlaceDir(dir, PlaceOptions{
+				Mode: Mode(tc.Input.Mode), RepoID: tc.Input.RepoID, Name: tc.Input.Name,
+				Pinned: tc.Input.Pinned, RootDefault: tc.Input.RootDefault, SourceArchive: tc.Input.SourceArchive,
+			})
+			if want, ok := tc.Expect["error"]; ok {
+				kinds := map[string]error{"empty": ErrEmpty, "no_path": ErrNoPath, "no_package": ErrNoPackage, "ambiguous": ErrAmbiguous}
+				if !errors.Is(err, kinds[want.(string)]) {
+					t.Fatalf("want error %v, got %v, %v", want, got, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var have []any
+			for _, p := range got {
+				have = append(have, map[string]any{"src": p.Src, "dest": p.Dest})
+			}
+			if want := tc.Expect["placements"]; !reflect.DeepEqual(have, want) {
+				t.Errorf("placements = %v, want %v", have, want)
+			}
+		})
+	}
+}
+
+func TestSpecFixturesAssets(t *testing.T) {
+	for _, tc := range loadCases[struct {
+		Uploads   []string `json:"uploads"`
+		Generated bool     `json:"generated"`
+		Spec      string   `json:"spec"`
+	}](t, "assets.json") {
+		t.Run(tc.Name, func(t *testing.T) {
+			r, err := ParseRequire(tc.Input.Spec)
+			if err != nil {
+				t.Fatal(err)
+			}
+			name, generated, err := PickUpload(tc.Input.Uploads, tc.Input.Generated, r)
+			if want, ok := tc.Expect["error"]; ok {
+				kinds := map[string]error{"no_source": ErrNoSource, "none": ErrNoUpload, "ambiguous": ErrAmbiguousUpload, "no_match": ErrNoMatch}
+				if !errors.Is(err, kinds[want.(string)]) {
+					t.Fatalf("want error %v, got %q, %v", want, name, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if generated {
+				name = "@generated"
+			}
+			if want := tc.Expect["pick"]; name != want {
+				t.Errorf("pick = %q, want %v", name, want)
 			}
 		})
 	}

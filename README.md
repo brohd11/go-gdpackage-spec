@@ -1,9 +1,9 @@
 # go-gdpackage-spec
 
-The Go reader for the cfg that makes a folder a Godot package, and for the require specs that name its
-dependencies, as
-[godot-gdpackage-spec](https://github.com/brohd11/godot-gdpackage-spec) (`src/package_cfg.gd`) defines
-it. gdaddon and gdsh-pkg both read cfgs through it, so they agree with the exporter.
+The Go side of the gdpackage spec: the cfg that makes a folder a Godot package, the require specs that
+name its dependencies, which release download to install, and where a fetched package goes, as
+[godot-gdpackage-spec](https://github.com/brohd11/godot-gdpackage-spec) (`_export_ignore/spec/SPEC.md`) defines
+it. gdaddon and gdsh-pkg build on it, so they agree with the exporter.
 
 - **File:** the first of `plugin.cfg`, `package.cfg`, `addon.cfg`, `version.cfg` in the folder is the
   only one read (`Find`). More than one is a mistake (`FindAll`).
@@ -20,6 +20,10 @@ c.Require()                  // require=, or the older deps= when require is uns
 r, err := gdpspec.ParseRequire("u/r/release@v1.0.0:*-linux.zip") // a cfg's require item
 r.Kind; r.Tag; r.Glob; r.RepoID()                                 // release, v1.0.0, *-linux.zip, github.com/u/r
 gdpspec.ParseTypedRequire("u/r/clone@main")                       // typed at install time: /clone allowed
+
+name, generated, err := gdpspec.PickUpload(uploads, hasSourceArchive, r) // which release download
+ps, err := gdpspec.PlaceDir(extracted, gdpspec.PlaceOptions{Mode: gdpspec.ModePackage, RepoID: r.RepoID()})
+// ps[0].Src is the package folder, ps[0].Dest its res:// path; ModeInstall takes a whole zip, as gdaddon does
 ```
 
 ## Conformance
@@ -32,6 +36,6 @@ keep them honest.
 
 ```sh
 git submodule update --init       # then: go test ./...
-GDPACKAGE_SPEC_DIR=/path/to/godot-gdpackage-spec go test ./...   # an unpushed checkout
+GDPACKAGE_SPEC_DIR=/path/to/godot-gdpackage-spec go test -count=1 ./...   # an unpushed checkout; -count=1 because the test cache misses fixture edits outside the module
 ```
 Without either, the fixture tests skip.

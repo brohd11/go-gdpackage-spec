@@ -103,3 +103,38 @@ func parseRequire(spec string, typed bool) (Require, error) {
 	}
 	return r, nil
 }
+
+// RepoIDFromURL is a repo url's id (see RepoIDOf), or "". scp-style remotes are accepted; a
+// file:// url has no host, so it is keyed under `local/` with its last two segments.
+func RepoIDFromURL(rawURL string) string {
+	rawURL = strings.TrimSpace(rawURL)
+	var host, p string
+	switch {
+	case strings.HasPrefix(rawURL, "file://"):
+		host, p = "local", strings.TrimPrefix(rawURL, "file://")
+	case strings.Contains(rawURL, "://"):
+		_, rest, _ := strings.Cut(rawURL, "://")
+		host, p, _ = strings.Cut(rest, "/")
+	case strings.Contains(rawURL, "@") && strings.Contains(rawURL, ":"):
+		_, rest, _ := strings.Cut(rawURL, "@")
+		host, p, _ = strings.Cut(rest, ":")
+	default:
+		return ""
+	}
+	if i := strings.LastIndex(host, "@"); i >= 0 {
+		host = host[i+1:]
+	}
+	var parts []string
+	for _, s := range strings.Split(p, "/") {
+		if s != "" {
+			parts = append(parts, s)
+		}
+	}
+	if len(parts) < 2 {
+		return ""
+	}
+	if host == "local" {
+		parts = parts[len(parts)-2:]
+	}
+	return RepoIDOf(host, parts[0], parts[1])
+}
