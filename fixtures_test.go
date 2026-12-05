@@ -95,3 +95,36 @@ func TestSpecFixturesCfg(t *testing.T) {
 		})
 	}
 }
+
+func TestSpecFixturesRequire(t *testing.T) {
+	for _, tc := range loadCases[struct {
+		Spec    string `json:"spec"`
+		Context string `json:"context"`
+	}](t, "require.json") {
+		t.Run(tc.Name, func(t *testing.T) {
+			parse := ParseRequire
+			if tc.Input.Context == "typed" {
+				parse = ParseTypedRequire
+			}
+			r, err := parse(tc.Input.Spec)
+			if want, ok := tc.Expect["error"]; ok {
+				if want != "invalid" || !errors.Is(err, ErrInvalidRequire) {
+					t.Fatalf("want error %v, got %+v, %v", want, r, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]any{
+				"host": r.Host, "owner": r.Owner, "repo": r.Repo, "kind": string(r.Kind),
+				"tag": r.Tag, "glob": r.Glob, "repo_id": r.RepoID(),
+			}
+			for key, want := range tc.Expect {
+				if have := got[key]; !reflect.DeepEqual(have, want) {
+					t.Errorf("%s = %#v, want %#v", key, have, want)
+				}
+			}
+		})
+	}
+}

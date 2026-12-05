@@ -1,6 +1,7 @@
 # go-gdpackage-spec
 
-The Go reader for the cfg that makes a folder a Godot package, as
+The Go reader for the cfg that makes a folder a Godot package, and for the require specs that name its
+dependencies, as
 [godot-gdpackage-spec](https://github.com/brohd11/godot-gdpackage-spec) (`src/package_cfg.gd`) defines
 it. gdaddon and gdsh-pkg both read cfgs through it, so they agree with the exporter.
 
@@ -15,6 +16,10 @@ it. gdaddon and gdsh-pkg both read cfgs through it, so they agree with the expor
 c, err := gdpspec.Load(dir)  // errors.Is(err, gdpspec.ErrNoCfg) for a plain folder
 c.Version(); c.InstallName() // "namespace" from path="addons/namespace" (dir= wins over path=)
 c.Require()                  // require=, or the older deps= when require is unset
+
+r, err := gdpspec.ParseRequire("u/r/release@v1.0.0:*-linux.zip") // a cfg's require item
+r.Kind; r.Tag; r.Glob; r.RepoID()                                 // release, v1.0.0, *-linux.zip, github.com/u/r
+gdpspec.ParseTypedRequire("u/r/clone@main")                       // typed at install time: /clone allowed
 ```
 
 ## Conformance
