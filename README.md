@@ -1,7 +1,8 @@
 # go-gdpackage-spec
 
 The Go side of the gdpackage spec: the cfg that makes a folder a Godot package, the require specs that
-name its dependencies, which release download to install, and where a fetched package goes, as
+name its dependencies, how tags compare, which release download to install, and where a fetched
+package goes, as
 [godot-gdpackage-spec](https://github.com/brohd11/godot-gdpackage-spec) (`_export_ignore/spec/SPEC.md`) defines
 it. gdaddon and gdsh-pkg build on it, so they agree with the exporter.
 
@@ -24,6 +25,9 @@ gdpspec.ParseTypedRequire("u/r/clone@main")                       // typed at in
 name, generated, err := gdpspec.PickUpload(uploads, hasSourceArchive, r) // which release download
 ps, err := gdpspec.PlaceDir(extracted, gdpspec.PlaceOptions{Mode: gdpspec.ModePackage, RepoID: r.RepoID()})
 // ps[0].Src is the package folder, ps[0].Dest its res:// path; ModeInstall takes a whole zip, as gdaddon does
+
+gdpspec.CompareVersions("v1.0.2-stable", "1.0.2") // 0, true: -stable/-release/-final/-ga are the release
+i := gdpspec.PickLatest(tags)                      // the @latest pick among []TagInfo{Tag, Prerelease}
 ```
 
 ## Conformance

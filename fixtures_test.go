@@ -206,3 +206,47 @@ func TestSpecFixturesAssets(t *testing.T) {
 		})
 	}
 }
+
+func TestSpecFixturesVersions(t *testing.T) {
+	for _, tc := range loadCases[struct {
+		Op       string `json:"op"`
+		A        string `json:"a"`
+		B        string `json:"b"`
+		Tag      string `json:"tag"`
+		Releases []struct {
+			Tag        string `json:"tag"`
+			Prerelease bool   `json:"prerelease"`
+		} `json:"releases"`
+	}](t, "versions.json") {
+		t.Run(tc.Name, func(t *testing.T) {
+			in := tc.Input
+			var got any
+			key := ""
+			switch in.Op {
+			case "compare":
+				key = "order"
+				order, ok := CompareVersions(in.A, in.B)
+				got = float64(order)
+				if !ok {
+					got = "incomparable"
+				}
+			case "is_prerelease":
+				key, got = "prerelease", IsPrerelease(in.Tag)
+			case "latest":
+				tags := make([]TagInfo, len(in.Releases))
+				for i, r := range in.Releases {
+					tags[i] = TagInfo{Tag: r.Tag, Prerelease: r.Prerelease}
+				}
+				key, got = "pick", "none"
+				if i := PickLatest(tags); i >= 0 {
+					got = in.Releases[i].Tag
+				}
+			default:
+				t.Fatalf("unknown op %q", in.Op)
+			}
+			if want := tc.Expect[key]; !reflect.DeepEqual(got, want) {
+				t.Errorf("%s = %#v, want %#v", key, got, want)
+			}
+		})
+	}
+}
